@@ -195,9 +195,12 @@ file (see [QA notes](#verified-qa-results)).
 Watch the official demo of MUBARAK 3D — a full walkthrough recorded
 straight from the browser:
 
+**▶️ [Play the 33-second demo (MP4, hosted in this repo)](./media/mubarak-3d-demo.mp4)** —
+site intro → open a CAD file → display & materials → measurement tools.
+
 [![Watch the MUBARAK 3D demo on YouTube](https://img.youtube.com/vi/tOyQikYL09w/maxresdefault.jpg)](https://youtu.be/tOyQikYL09w)
 
-▶️ **[Watch on YouTube — MUBARAK 3D: A Powerful Browser-Based CAD Viewer | Built in Morocco 🇲🇦](https://youtu.be/tOyQikYL09w)**
+▶️ **[Watch the full walkthrough on YouTube — MUBARAK 3D: A Powerful Browser-Based CAD Viewer | Built in Morocco 🇲🇦](https://youtu.be/tOyQikYL09w)**
 
 ---
 
