@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="color-scheme" content="dark" />
+  <meta name="theme-color" content="#08080a" />
+  <title>MUBARAK 3D — Engineering Viewer</title>
+  <meta name="description" content="A professional, privacy-first 3D engineering viewer by Mbarek Labkam. STEP, IGES, BREP, STL, OBJ and glTF files are parsed locally in your browser — nothing is ever uploaded." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,500&family=Manrope:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./src/viewer.css" />
+</head>
+<body class="viewer-page">
+
+  <!-- ============ Top bar ============ -->
+  <header class="v-topbar">
+    <a class="v-brand" href="./index.html" aria-label="MUBARAK — back to site">
+      <svg class="v-brand-gem" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 22 12 12 22 2 12Z" /><path d="M12 6.5 17.5 12 12 17.5 6.5 12Z" /></svg>
+      <span class="v-brand-text">MUBARAK</span>
+      <span class="v-brand-sep" aria-hidden="true"></span>
+      <span class="v-brand-sub">Engineering Viewer</span>
+    </a>
+
+    <div class="v-topbar-actions">
+      <span class="v-privacy-pill" title="Files are read with the browser File API and processed with WebAssembly on this device. Nothing is uploaded.">
+        <span class="v-dot" aria-hidden="true"></span>100% local
+      </span>
+      <button class="v-btn v-btn-ghost" id="btn-back" type="button">← Site</button>
+      <button class="v-btn v-btn-gold" id="btn-open" type="button">Open file</button>
+      <input type="file" id="file-input" class="v-file-input"
+             accept=".step,.stp,.iges,.igs,.brep,.stl,.obj,.gltf,.glb"
+             aria-label="Choose a CAD file to open" />
+      <button class="v-btn v-btn-ghost v-panel-toggle" id="btn-toggle-left" type="button" aria-expanded="false">Model</button>
+      <button class="v-btn v-btn-ghost v-panel-toggle" id="btn-toggle-right" type="button" aria-expanded="false">Display</button>
+    </div>
+  </header>
+
+  <!-- ============ Workspace ============ -->
+  <main class="v-workspace">
+
+    <!-- Left panel: model info + assembly tree -->
+    <aside class="v-panel v-panel-left" id="panel-left" aria-label="Model information">
+      <section class="v-panel-section">
+        <h2 class="v-panel-title">Model Information</h2>
+        <dl class="v-info" id="model-info">
+          <div class="v-info-row"><dt>Status</dt><dd id="info-status">No model loaded</dd></div>
+          <div class="v-info-row"><dt>File</dt><dd id="info-file">—</dd></div>
+          <div class="v-info-row"><dt>Format</dt><dd id="info-format">—</dd></div>
+          <div class="v-info-row"><dt>Size</dt><dd id="info-size">—</dd></div>
+          <div class="v-info-row"><dt>Units</dt><dd id="info-units">—</dd></div>
+          <div class="v-info-row"><dt>Dimensions</dt><dd id="info-dims">—</dd></div>
+          <div class="v-info-row"><dt>Triangles</dt><dd id="info-tris">—</dd></div>
+          <div class="v-info-row"><dt>Vertices</dt><dd id="info-verts">—</dd></div>
+          <div class="v-info-row"><dt>Components</dt><dd id="info-parts">—</dd></div>
+          <div class="v-info-row"><dt>Parse time</dt><dd id="info-time">—</dd></div>
+        </dl>
+      </section>
+
+      <section class="v-panel-section v-tree-section">
+        <div class="v-panel-head">
+          <h2 class="v-panel-title">Assembly Tree</h2>
+          <div class="v-tree-actions">
+            <button class="v-mini-btn" id="btn-show-all" type="button" title="Show all components">All</button>
+            <button class="v-mini-btn" id="btn-hide-all" type="button" title="Hide all components">None</button>
+          </div>
+        </div>
+        <div class="v-tree" id="assembly-tree" role="tree" aria-label="Assembly components">
+          <p class="v-tree-empty">Load a STEP, IGES or BREP file to browse its assembly structure. STL, OBJ and glTF files appear here as single components.</p>
+        </div>
+      </section>
+    </aside>
+
+    <!-- Center: 3D viewport -->
+    <section class="v-viewport" id="viewport" aria-label="3D viewport">
+      <canvas id="v-canvas" tabindex="0" aria-label="3D model viewport. Drag to orbit, scroll to zoom, right-drag to pan."></canvas>
+
+      <!-- Empty state / drop zone -->
+      <div class="v-empty" id="empty-state">
+        <div class="v-dropzone" id="dropzone">
+          <svg class="v-drop-icon" viewBox="0 0 48 48" aria-hidden="true">
+            <path d="M24 6v24M24 6l-8 8M24 6l8 8" />
+            <path d="M8 30v8a4 4 0 0 0 4 4h24a4 4 0 0 0 4-4v-8" />
+          </svg>
+          <h1 class="v-empty-title">Drop a CAD file here</h1>
+          <p class="v-empty-sub">or <button class="v-link-btn" id="btn-browse" type="button">browse your device</button></p>
+          <ul class="v-format-chips" aria-label="Supported formats">
+            <li>STEP / STP</li><li>IGES / IGS</li><li>BREP</li><li>STL</li><li>OBJ</li><li>GLTF / GLB</li>
+          </ul>
+          <p class="v-empty-privacy">
+            <strong>Private by design.</strong> Your file is read with the browser File API and parsed with
+            WebAssembly on this device. It is never transmitted, never stored, and disappears when you close this tab.
+          </p>
+        </div>
+      </div>
+
+      <!-- Drag-over highlight -->
+      <div class="v-drag-ghost" id="drag-ghost" aria-hidden="true"><span>Release to load</span></div>
+
+      <!-- Progress -->
+      <div class="v-progress" id="progress" hidden role="status" aria-live="polite">
+        <div class="v-progress-card">
+          <div class="v-progress-label" id="progress-label">Reading file…</div>
+          <div class="v-progress-track"><span id="progress-bar"></span></div>
+        </div>
+      </div>
+
+      <!-- Toast (errors / info) -->
+      <div class="v-toast" id="toast" hidden role="alert"></div>
+
+      <!-- Measurement overlay -->
+      <div class="v-measure-bar" id="measure-bar" hidden>
+        <span class="v-measure-dot" aria-hidden="true"></span>
+        <span id="measure-text">Click the first point on the model</span>
+        <button class="v-mini-btn" id="btn-measure-clear" type="button">Clear</button>
+        <button class="v-mini-btn" id="btn-measure-off" type="button">Exit</button>
+      </div>
+      <div class="v-measure-label" id="measure-label" hidden></div>
+
+      <!-- Viewport quick controls -->
+      <div class="v-quick" role="toolbar" aria-label="Viewport quick controls">
+        <button class="v-quick-btn" id="btn-fit" type="button" title="Fit model to view (F)">Fit</button>
+        <button class="v-quick-btn" id="btn-reset" type="button" title="Reset camera to default isometric view">Reset</button>
+        <button class="v-quick-btn" id="btn-shot" type="button" title="Save viewport as PNG image">PNG</button>
+      </div>
+
+      <!-- Hints -->
+      <div class="v-hints" aria-hidden="true">
+        <span>LMB orbit</span><span>RMB pan</span><span>Wheel zoom</span><span>F fit</span><span>M measure</span>
+      </div>
+    </section>
+
+    <!-- Right panel: display + tools -->
+    <aside class="v-panel v-panel-right" id="panel-right" aria-label="Display settings">
+      <section class="v-panel-section">
+        <h2 class="v-panel-title">Display</h2>
+
+        <div class="v-control">
+          <span class="v-control-label">Shading</span>
+          <div class="v-segmented" role="group" aria-label="Shading mode">
+            <button class="is-active" id="mode-solid" type="button">Solid</button>
+            <button id="mode-wire" type="button">Wireframe</button>
+          </div>
+        </div>
+
+        <div class="v-control">
+          <span class="v-control-label">Material</span>
+          <select id="mat-preset" class="v-select" aria-label="Material preset">
+            <option value="model" selected>Model colors</option>
+            <option value="steel">Machined steel</option>
+            <option value="aluminium">Brushed aluminium</option>
+            <option value="gold">Champagne gold</option>
+            <option value="polymer">Matte polymer</option>
+            <option value="clay">Clay (analysis)</option>
+          </select>
+          <label class="v-color-row">Tint
+            <input type="color" id="mat-color" value="#c9ccd1" aria-label="Custom material color" />
+          </label>
+        </div>
+
+        <div class="v-control">
+          <span class="v-control-label">Background</span>
+          <div class="v-swatches" role="group" aria-label="Background">
+            <button class="is-active" data-bg="#101216" style="--sw:#101216" type="button" title="Charcoal"></button>
+            <button data-bg="#050506" style="--sw:#050506" type="button" title="Black"></button>
+            <button data-bg="#16202e" style="--sw:#16202e" type="button" title="Blueprint"></button>
+            <button data-bg="#e9eaec" data-theme="light" style="--sw:#e9eaec" type="button" title="Light studio"></button>
+          </div>
+        </div>
+
+        <div class="v-control v-checks">
+          <label class="v-check"><input type="checkbox" id="chk-grid" checked /> Ground grid</label>
+          <label class="v-check"><input type="checkbox" id="chk-axes" checked /> Coordinate axes</label>
+          <label class="v-check"><input type="checkbox" id="chk-edges" /> Feature edges</label>
+        </div>
+      </section>
+
+      <section class="v-panel-section">
+        <h2 class="v-panel-title">Tools</h2>
+        <div class="v-tool-grid">
+          <button class="v-tool" id="btn-measure" type="button"><b>Distance</b><span>Two-point measure</span></button>
+          <button class="v-tool" id="btn-shot-2" type="button"><b>Screenshot</b><span>Export PNG</span></button>
+        </div>
+        <p class="v-tool-note">Feature edges outline sharp geometry. Useful on large meshes — enable only when needed.</p>
+      </section>
+
+      <section class="v-panel-section">
+        <h2 class="v-panel-title">Privacy</h2>
+        <p class="v-privacy-copy">
+          Files are opened through the browser's File API and parsed by WebAssembly running on this device.
+          No server is involved: there is no upload endpoint in this application, and nothing is written to
+          storage. Closing the tab discards the model.
+        </p>
+        <button class="v-mini-btn v-wide" id="btn-notices" type="button">Third-party licenses</button>
+      </section>
+    </aside>
+  </main>
+
+  <!-- ============ Status bar ============ -->
+  <footer class="v-statusbar">
+    <span class="v-status-file" id="status-file">No file loaded</span>
+    <span class="v-status-sep" aria-hidden="true">·</span>
+    <span id="status-view">Perspective</span>
+    <span class="v-status-spacer"></span>
+    <span id="status-fps" title="Frames rendered on demand while you interact"></span>
+    <span class="v-status-sep" aria-hidden="true">·</span>
+    <span class="v-status-local">Local processing — no upload</span>
+  </footer>
+
+  <!-- ============ License notices modal ============ -->
+  <div class="v-modal" id="notices-modal" hidden>
+    <div class="v-modal-backdrop" data-close></div>
+    <div class="v-modal-card" role="dialog" aria-modal="true" aria-labelledby="notices-title">
+      <header class="v-modal-head">
+        <h2 id="notices-title">Third-party notices</h2>
+        <button class="v-mini-btn" data-close type="button" aria-label="Close">Close</button>
+      </header>
+      <div class="v-modal-body">
+        <p>This application bundles the following third-party components. Full license texts ship in this
+           repository at <code>THIRD_PARTY_NOTICES.md</code> and <code>public/occt/</code>.</p>
+        <ul class="v-notice-list">
+          <li><b>three</b> — MIT License © three.js authors. <a href="https://github.com/mrdoob/three.js" target="_blank" rel="noopener">github.com/mrdoob/three.js</a></li>
+          <li><b>occt-import-js</b> — LGPL-2.1 License © Viktor Kovač. <a href="https://github.com/kovacsv/occt-import-js" target="_blank" rel="noopener">github.com/kovacsv/occt-import-js</a></li>
+          <li><b>Open CASCADE Technology (OCCT)</b> — LGPL-2.1, compiled to WebAssembly and used unmodified through occt-import-js. <a href="https://dev.opencascade.org/" target="_blank" rel="noopener">dev.opencascade.org</a></li>
+          <li><b>Vite</b> (build tool, not shipped) — MIT License.</li>
+          <li><b>Google Fonts</b> — Cormorant Garamond &amp; Manrope, SIL Open Font License 1.1, served by fonts.googleapis.com.</li>
+        </ul>
+        <p class="v-notice-note">
+          The viewer page is <em>not</em> offered under a single MIT license: it incorporates LGPL-2.1
+          components (occt-import-js and OCCT). Those components are included unmodified; you can replace
+          them with your own build from their published sources. See <code>THIRD_PARTY_NOTICES.md</code>.
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="./src/viewer.js"></script>
+</body>
+</html>

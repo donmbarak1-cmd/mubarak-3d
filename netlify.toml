@@ -1,0 +1,11 @@
+# Netlify deployment configuration — MUBARAK (Mbarek Labkam)
+# Static site only: no serverless functions, no redirects required.
+# The viewer is fully client-side (Web Worker + WebAssembly), served as-is.
+
+[build]
+  command = "npm run build"
+  publish = "dist"
+
+[build.environment]
+  # Vite 8 requires: ^20.19.0 || >=22.12.0
+  NODE_VERSION = "22"

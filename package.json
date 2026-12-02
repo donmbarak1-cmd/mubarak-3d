@@ -1,0 +1,19 @@
+{
+  "name": "mubarak-labkam",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "MUBARAK — personal site of Mbarek Labkam. A cinematic, original Three.js experience.",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "occt-import-js": "^0.0.23",
+    "three": "^0.187.0"
+  },
+  "devDependencies": {
+    "vite": "^8.4.0"
+  }
+}

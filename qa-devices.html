@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>MUBARAK — Device QA Harness (dev only)</title>
+  <style>
+    body { margin: 0; background: #101013; color: #9a968d; font: 13px/1.5 system-ui, sans-serif; padding: 18px; }
+    h1 { font-size: 13px; letter-spacing: 0.24em; text-transform: uppercase; color: #c8a870; margin: 0 0 14px; }
+    .frame-wrap { display: inline-block; margin-right: 20px; vertical-align: top; }
+    .label { display: block; margin-bottom: 8px; letter-spacing: 0.14em; text-transform: uppercase; font-size: 11px; }
+    iframe { border: 1px solid #2a2a30; border-radius: 10px; background: #000; }
+    #controls { margin-bottom: 14px; }
+    #controls button { background: #1c1c22; color: #e6cfa4; border: 1px solid #33333c; border-radius: 6px; padding: 7px 14px; margin-right: 8px; cursor: pointer; font-size: 12px; }
+    #controls button:hover { border-color: #c8a870; }
+  </style>
+</head>
+<body>
+  <h1>MUBARAK · device QA harness</h1>
+  <div id="controls">
+    <button data-w="390" data-h="844">iPhone 390×844</button>
+    <button data-w="360" data-h="800">Android 360×800</button>
+    <button data-w="768" data-h="1024">Tablet 768×1024</button>
+    <button data-w="1280" data-h="720">Desktop 1280×720</button>
+  </div>
+  <span class="frame-wrap">
+    <span class="label" id="devLabel">iPhone — 390 × 844</span>
+    <iframe id="f" src="/" width="390" height="844" title="device preview"></iframe>
+  </span>
+
+  <script>
+    const f = document.getElementById('f');
+    const label = document.getElementById('devLabel');
+    const names = { 390: 'iPhone', 360: 'Android', 768: 'Tablet', 1280: 'Desktop' };
+    document.querySelectorAll('#controls button').forEach((b) => {
+      b.addEventListener('click', () => {
+        const w = b.dataset.w, h = b.dataset.h;
+        f.width = w; f.height = h;
+        label.textContent = `${names[w] || 'Custom'} — ${w} × ${h}`;
+        try { f.contentWindow.scrollTo(0, 0); } catch (e) {}
+      });
+    });
+    // helpers for scripted QA
+    window.__qa = {
+      size(w, h) { f.width = w; f.height = h; label.textContent = `${names[w] || 'Custom'} — ${w} × ${h}`; },
+      scrollTo(id) {
+        const d = f.contentDocument;
+        d.documentElement.style.scrollBehavior = 'auto';
+        f.contentWindow.scrollTo(0, id === 'home' ? 0 : d.getElementById(id).offsetTop);
+        return f.contentWindow.scrollY;
+      },
+      eval(fn) { return fn(f.contentWindow, f.contentDocument); },
+      burger() {
+        const d = f.contentDocument;
+        d.getElementById('burger').click();
+        const m = d.getElementById('mobile-menu');
+        return { open: m.classList.contains('open'), aria: d.getElementById('burger').getAttribute('aria-expanded'), bodyLocked: d.body.classList.contains('menu-open') };
+      },
+      hrefs() {
+        const d = f.contentDocument;
+        return {
+          mail: d.querySelector('a[href^="mailto:"]').getAttribute('href'),
+          tel: d.querySelector('a[href^="tel:"]').getAttribute('href'),
+        };
+      },
+      errors() { return window.__errs || []; },
+    };
+    window.__errs = [];
+    f.addEventListener('load', () => {
+      try {
+        f.contentWindow.addEventListener('error', (e) => window.__errs.push(String(e.message)));
+      } catch (e) {}
+    });
+  </script>
+</body>
+</html>
